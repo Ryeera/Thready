@@ -2,7 +2,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>de.Ryeera</groupId>
   <artifactId>Thready</artifactId>
-  <version>1.1.0</version>
+  <version>1.1.2</version>
   <name>Thready</name>
   <repositories>
     <repository>
@@ -34,4 +34,22 @@
       <version>26.10.0</version>
     </dependency>
   </dependencies>
+  <build>
+  	<plugins>
+      <plugin>
+		<groupId>org.apache.maven.plugins</groupId>
+		<artifactId>maven-assembly-plugin</artifactId>
+		<configuration>
+		  <descriptorRefs>
+		    <descriptorRef>jar-with-dependencies</descriptorRef>
+		  </descriptorRefs>
+		  <archive>
+		    <manifest>
+		      <mainClass>de.Ryeera.Thready.Thready</mainClass>
+		    </manifest>
+		  </archive>
+		</configuration>
+	  </plugin>
+  	</plugins>
+  </build>
 </project>
