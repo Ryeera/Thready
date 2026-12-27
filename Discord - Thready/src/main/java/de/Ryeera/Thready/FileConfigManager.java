@@ -55,7 +55,7 @@ public class FileConfigManager {
 			// Check /token
 			if (!config.has("token") 
 					|| config.isNull("token") 
-					|| !config.getString("token").matches(".{24}\\..{6}\\..{27}")) return false;
+					|| !config.getString("token").matches(".{24}\\..{6}\\..+")) return false;
 			
 			// Check /sql
 			if (!config.has("sql") 

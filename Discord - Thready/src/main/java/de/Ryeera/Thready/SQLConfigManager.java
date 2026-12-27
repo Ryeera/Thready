@@ -20,11 +20,11 @@ public class SQLConfigManager {
 	public SQLConfigManager(String host, int port, String user, String pass, String database, DragoLogger logger) {
 		this.logger = logger;
 		sql = new SQLConnector(host, port, user, pass, database, logger);
-		if (sql.executeUpdate("CREATE TABLE IF NOT EXISTS `thready`.`thready` ( "
+		if (sql.executeUpdate("CREATE TABLE IF NOT EXISTS `" + database + "`.`thready` ( "
 				+ "`config-version` INT NOT NULL COMMENT 'The config-version currently used by this database.' "
 				+ ") ENGINE = InnoDB COMMENT = 'Only has one row. Contains all settings for Thready itself.';"))
 			this.logger.log("INFO", "New table \"thready\" created.");
-		if (sql.executeUpdate("CREATE TABLE IF NOT EXISTS `thready`.`channels` ( "
+		if (sql.executeUpdate("CREATE TABLE IF NOT EXISTS `" + database + "`.`channels` ( "
 				+ "`guild` BIGINT(20) UNSIGNED NOT NULL COMMENT 'The ID of the Guild this Channel belongs to.' , "
 				+ "`channel` BIGINT(20) UNSIGNED NOT NULL COMMENT 'The ID of the Channel.' , "
 				+ "`config` SMALLINT UNSIGNED NOT NULL DEFAULT '0' COMMENT 'The binary-encoded config for this Channel.' , "
@@ -32,7 +32,7 @@ public class SQLConfigManager {
 				+ "PRIMARY KEY (`channel`)"
 				+ ") ENGINE = InnoDB COMMENT = 'The configuration for each Channel.';"))
 			this.logger.log("INFO", "New table \"channel\" created.");
-		if (sql.executeUpdate("CREATE TABLE IF NOT EXISTS `thready`.`channel-stats` ( "
+		if (sql.executeUpdate("CREATE TABLE IF NOT EXISTS `" + database + "`.`channel-stats` ( "
 				+ "`channel` BIGINT UNSIGNED NOT NULL COMMENT 'The ID of the Channel.' , "
 				+ "`count-threads` INT UNSIGNED NOT NULL DEFAULT '0' COMMENT 'How many threads have been created in this Channel by Thready.' , "
 				+ "`count-messages` INT UNSIGNED NOT NULL DEFAULT '0' COMMENT 'How many messages have been sent in this Channel since Thready joined.' , "

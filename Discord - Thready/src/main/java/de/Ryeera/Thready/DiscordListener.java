@@ -1,8 +1,13 @@
 package de.Ryeera.Thready;
 
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.List;
 
+import net.dv8tion.jda.api.components.MessageTopLevelComponentUnion;
+import net.dv8tion.jda.api.components.actionrow.ActionRow;
+import net.dv8tion.jda.api.components.buttons.Button;
+import net.dv8tion.jda.api.components.selections.SelectMenu;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.Message;
 import net.dv8tion.jda.api.entities.User;
@@ -15,10 +20,6 @@ import net.dv8tion.jda.api.events.interaction.component.ButtonInteractionEvent;
 import net.dv8tion.jda.api.events.interaction.component.StringSelectInteractionEvent;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
 import net.dv8tion.jda.api.hooks.ListenerAdapter;
-import net.dv8tion.jda.api.interactions.components.ActionComponent;
-import net.dv8tion.jda.api.interactions.components.ActionRow;
-import net.dv8tion.jda.api.interactions.components.buttons.Button;
-import net.dv8tion.jda.api.interactions.components.selections.SelectMenu;
 
 public class DiscordListener extends ListenerAdapter {
 
@@ -52,10 +53,13 @@ public class DiscordListener extends ListenerAdapter {
 						Button.danger("disable:" + channel.getId(), "Disable Thready in this Channel"):
 						Button.success("enable:" + channel.getId(), "Enable Thready in this Channel");
 				
+				final List<ActionRow> list = new ArrayList<>();
+				list.add(ActionRow.of(menu));
+				list.add(ActionRow.of(buttonEnable, buttonDisable));
+				list.add(ActionRow.of(buttonChannel));
+				
 				event.replyEmbeds(ThreadyUtils.getChannelConfigEmbed(guild, channel))
-						.addActionRow(menu)
-						.addActionRow(buttonEnable, buttonDisable)
-						.addActionRow(buttonChannel)
+						.addComponents(list)
 						.setEphemeral(true)
 						.queue();
 			} catch (SQLException e) {
@@ -74,8 +78,8 @@ public class DiscordListener extends ListenerAdapter {
 	public void onStringSelectInteraction(StringSelectInteractionEvent event) {
 		Guild guild = event.getGuild();
 		MessageChannel channel = event.getMessageChannel();
-		List<ActionComponent> buttons = event.getMessage().getActionRows().get(1).getActionComponents();
-		ActionRow buttonrow = event.getMessage().getActionRows().get(1);
+		ActionRow buttonrow = event.getMessage().getComponents().get(1).asActionRow();
+		List<Button> buttons = buttonrow.getButtons();
 		try {
 			if ((Integer.parseInt(event.getSelectedOptions().get(0).getValue()) & sql.getThreadingConfig(guild, channel)) > 0) {
 				buttonrow = ActionRow.of(buttons.get(0).asDisabled(), buttons.get(1).asEnabled());
@@ -86,11 +90,11 @@ public class DiscordListener extends ListenerAdapter {
 				ActionRow.of(
 					event.getSelectMenu().createCopy()
 						.setPlaceholder(event.getSelectedOptions().get(0).getLabel())
-						.setId("config:" + channel.getId() + ":" + event.getSelectedOptions().get(0).getValue())
+						.setCustomId("config:" + channel.getId() + ":" + event.getSelectedOptions().get(0).getValue())
 						.build()
 				), 
 				buttonrow, 
-				event.getMessage().getActionRows().get(2)
+				event.getMessage().getComponents().get(2).asActionRow()
 			).queue();
 		} catch (SQLException e) {
 			event.reply("🚫 There was an error trying to get your config! Please try again!").queue();
@@ -103,22 +107,22 @@ public class DiscordListener extends ListenerAdapter {
 	public void onButtonInteraction(ButtonInteractionEvent event) {
 		Guild guild = event.getGuild();
 		MessageChannel channel = event.getMessageChannel();
-		List<ActionRow> actionRows = event.getMessage().getActionRows();
-		if (event.getButton().getId().startsWith("enable:")) {
+		List<MessageTopLevelComponentUnion> actionRows = event.getMessage().getComponents();
+		if (event.getButton().getCustomId().startsWith("enable:")) {
 			sql.setEnabled(channel, true);
 			event.editButton(Button.danger("disable:" + channel.getId(), "Disable Thready in this Channel")).queue();
-		} else if (event.getButton().getId().startsWith("disable:")) {
+		} else if (event.getButton().getCustomId().startsWith("disable:")) {
 			sql.setEnabled(channel, false);
 			event.editButton(Button.success("enable:" + channel.getId(), "Enable Thready in this Channel")).queue();
-		} else if (event.getButton().getId().contains("Option:")) {
-			SelectMenu menu = (SelectMenu) actionRows.get(0).getActionComponents().get(0);
-			int config = Integer.parseInt(menu.getId().split(":")[2]);
-			if (event.getButton().getId().startsWith("enable")) {
+		} else if (event.getButton().getCustomId().contains("Option:")) {
+			SelectMenu menu = (SelectMenu) actionRows.get(0).asActionRow().getActionComponents().get(0);
+			int config = Integer.parseInt(menu.getCustomId().split(":")[2]);
+			if (event.getButton().getCustomId().startsWith("enable")) {
 				sql.enableThreadingOption(channel, config);
 			} else {
 				sql.disableThreadingOption(channel, config);
 			}
-			List<ActionComponent> buttons = actionRows.get(1).getActionComponents();
+			List<Button> buttons = actionRows.get(1).asActionRow().getButtons();
 			ActionRow buttonrow;
 			try {
 				if ((config & sql.getThreadingConfig(guild, channel)) > 0) {
@@ -152,7 +156,7 @@ public class DiscordListener extends ListenerAdapter {
 		
 		try {
 			int threadingConfig = sql.getThreadingConfig(guild, channel);
-			if (threadingConfig != 0) {
+//			if (threadingConfig != 0 && sql.isEnabled(guild, channel)) {
 				int messageConfig = 1;
 				sql.addMessage(channel);
 				if (message.getContentRaw().contains("https://") || message.getContentRaw().contains("http://")) {
@@ -202,7 +206,7 @@ public class DiscordListener extends ListenerAdapter {
 					messageConfig += 1024;
 					sql.addSticker(channel);
 				}
-				if ((messageConfig & threadingConfig) > 0) {
+				if (sql.isEnabled(guild, channel) && (messageConfig & threadingConfig) > 0) {
 					logger.log("INFO", "Creating thread for message " + message.getId() + "...");
 					message.createThreadChannel("Comments | Discussion").queue(t -> {
 						t.addThreadMember(message.getAuthor()).queue();
@@ -210,7 +214,7 @@ public class DiscordListener extends ListenerAdapter {
 					});
 					sql.addThread(channel);
 				}
-			}
+//			}
 		} catch (SQLException e) {
 			logger.log("ERROR", "An error occured trying to get the config for channel " + channel.getId() + " in guild " + guild.getId() + "!");
 			logger.logStackTrace(e);
