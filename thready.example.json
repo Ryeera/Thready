@@ -1,0 +1,10 @@
+{
+  "token": "[Discord Bot Token]",
+  "sql": {
+    "host": "[Database Host]",
+    "port": 3306,
+    "user": "[Database User]",
+    "pass": "[Database Password]",
+    "database": "[Database]"
+  }
+}
