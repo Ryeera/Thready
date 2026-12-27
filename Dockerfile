@@ -1,9 +1,9 @@
 # Stage 1: Build
 FROM maven:3.9-eclipse-temurin-25 AS builder
 WORKDIR /app
-COPY Discord\ -\ Thready/pom.xml .
+COPY ["Discord - Thready/pom.xml", "."]
 RUN mvn dependency:go-offline -B
-COPY Discord\ -\ Thready/src ./src
+COPY ["Discord - Thready/src", "./src"]
 RUN mvn package -DskipTests -B
 
 # Stage 2: Run
