@@ -10,7 +10,7 @@ services:
       DB_DATABASE: thready
       DB_USER: thready
       DB_PASSWORD: thready
-      BOT_TOKEN: "INSERT_YOUR_BOT_TOKEN"
+    env_file: .env
 
   db:
     image: mariadb:lts
